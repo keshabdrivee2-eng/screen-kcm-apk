@@ -1,0 +1,6 @@
+{
+  "name": "FrameCast",
+  "description": "30 FPS screen and synchronized audio recorder with configurable auto-stop timer and H.264/AAC MP4 muxing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

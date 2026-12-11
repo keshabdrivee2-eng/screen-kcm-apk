@@ -1,0 +1,164 @@
+name: Build Debug APK & Publish Release
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional custom GitHub Release tag (leave blank for automatic tag)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-release-apk:
+    name: Build FrameCast Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Prepare debug signing keystore and environment
+        run: |
+          if [ -f "debug.keystore.base64" ]; then
+            echo "Decoding debug.keystore from debug.keystore.base64..."
+            base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f "debug.keystore" ]; then
+            echo "Generating fallback Android debug.keystore..."
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          if [ ! -f ".env" ] && [ -f ".env.example" ]; then
+            cp .env.example .env
+          fi
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          elif [ -n "${ANDROID_SDK_ROOT:-}" ] && [ -x "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
+
+      - name: Build Debug APK
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          else
+            gradle :app:assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Prepare APK release assets and metadata
+        id: apk_meta
+        run: |
+          APK_PATH="$(find app/build/outputs/apk/debug -maxdepth 2 -type f -name '*.apk' | head -n 1)"
+          if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: Debug APK not found under app/build/outputs/apk/debug"
+            exit 1
+          fi
+
+          mkdir -p release-assets
+          SHORT_SHA="${GITHUB_SHA::7}"
+
+          if [ -n "${{ inputs.release_tag }}" ]; then
+            RELEASE_TAG="${{ inputs.release_tag }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            RELEASE_TAG="${GITHUB_REF#refs/tags/}"
+          else
+            RELEASE_TAG="debug-build-${GITHUB_RUN_NUMBER}"
+          fi
+
+          STABLE_APK="release-assets/FrameCast-debug.apk"
+          VERSIONED_APK="release-assets/FrameCast-${RELEASE_TAG}-${SHORT_SHA}.apk"
+
+          cp "$APK_PATH" "$STABLE_APK"
+          cp "$APK_PATH" "$VERSIONED_APK"
+
+          (cd release-assets && sha256sum "FrameCast-debug.apk" > "FrameCast-debug.apk.sha256")
+          APK_SIZE_MB="$(du -h "$STABLE_APK" | cut -f1)"
+          APK_SHA256="$(cut -d' ' -f1 release-assets/FrameCast-debug.apk.sha256)"
+
+          {
+            echo "release_tag=$RELEASE_TAG"
+            echo "short_sha=$SHORT_SHA"
+            echo "stable_apk=$STABLE_APK"
+            echo "versioned_apk=$VERSIONED_APK"
+            echo "apk_size=$APK_SIZE_MB"
+            echo "apk_sha256=$APK_SHA256"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload Debug APK as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FrameCast-debug-apk-${{ steps.apk_meta.outputs.release_tag }}
+          path: |
+            release-assets/*.apk
+            release-assets/*.sha256
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Release with direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.apk_meta.outputs.release_tag }}
+          name: "FrameCast Debug APK (${{ steps.apk_meta.outputs.release_tag }})"
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: true
+          body: |
+            Automated debug APK build for **FrameCast** (30 FPS Screen & Synchronized Audio Recorder).
+
+            - **Direct APK Download:** [`FrameCast-debug.apk`](https://github.com/${{ github.repository }}/releases/download/${{ steps.apk_meta.outputs.release_tag }}/FrameCast-debug.apk)
+            - **Always-Latest APK URL:** `https://github.com/${{ github.repository }}/releases/latest/download/FrameCast-debug.apk`
+            - **APK Size:** `${{ steps.apk_meta.outputs.apk_size }}`
+            - **Commit:** `${{ steps.apk_meta.outputs.short_sha }}`
+            - **SHA-256:** `${{ steps.apk_meta.outputs.apk_sha256 }}`
+          files: |
+            release-assets/FrameCast-debug.apk
+            release-assets/FrameCast-${{ steps.apk_meta.outputs.release_tag }}-${{ steps.apk_meta.outputs.short_sha }}.apk
+            release-assets/FrameCast-debug.apk.sha256
+
+      - name: Write build & download summary
+        run: |
+          {
+            echo "## FrameCast Debug APK Ready"
+            echo ""
+            echo "- **Release Tag:** \`${{ steps.apk_meta.outputs.release_tag }}\`"
+            echo "- **APK Size:** \`${{ steps.apk_meta.outputs.apk_size }}\`"
+            echo "- **Direct Download:** https://github.com/${{ github.repository }}/releases/download/${{ steps.apk_meta.outputs.release_tag }}/FrameCast-debug.apk"
+            echo "- **Latest Release URL:** https://github.com/${{ github.repository }}/releases/latest/download/FrameCast-debug.apk"
+            echo "- **SHA-256:** \`${{ steps.apk_meta.outputs.apk_sha256 }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

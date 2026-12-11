@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path
+        name="recorded_movies"
+        path="Movies/" />
+    <cache-path
+        name="temp_recordings"
+        path="recordings/" />
+</paths>

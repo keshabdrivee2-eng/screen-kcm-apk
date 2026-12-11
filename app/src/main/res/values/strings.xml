@@ -1,0 +1,75 @@
+<resources>
+    <string name="app_name">FrameCast</string>
+
+    <!-- Navigation -->
+    <string name="nav_studio">Studio</string>
+    <string name="nav_library">Library</string>
+
+    <!-- Studio Header & Status -->
+    <string name="studio_title">FrameCast</string>
+    <string name="studio_subtitle">30 FPS Capture &amp; Sync Muxer</string>
+    <string name="status_standby">STANDBY</string>
+    <string name="status_recording">ON AIR • 30 FPS</string>
+    <string name="status_rendering">RENDERING MP4</string>
+    <string name="status_completed">RENDER COMPLETE</string>
+    <string name="status_error">CAPTURE ERROR</string>
+
+    <!-- Timer & Actions -->
+    <string name="action_start_recording">Start Recording</string>
+    <string name="action_stop_and_render">Stop &amp; Render Now</string>
+    <string name="action_rendering_busy">Muxing MP4…</string>
+    <string name="timer_remaining_label">REMAINING</string>
+    <string name="timer_target_label">AUTO-STOP LIMIT</string>
+    <string name="timer_elapsed_label">ELAPSED</string>
+    <string name="frames_captured_label">FRAMES</string>
+    <string name="bitrate_label">BITRATE</string>
+    <string name="temp_buffer_label">BUFFER</string>
+
+    <!-- Settings -->
+    <string name="section_timer_duration">Auto-Stop Timer</string>
+    <string name="section_audio_source">Audio Capture Source</string>
+    <string name="section_video_profile">Video &amp; Render Profile</string>
+    <string name="custom_timer_title">Custom Timer (Minutes)</string>
+    <string name="custom_timer_hint">Enter 1 to 120 minutes</string>
+    <string name="auto_cleanup_title">Auto-Delete Temp Cache</string>
+    <string name="auto_cleanup_desc">Removes raw H.264 &amp; AAC cache tracks immediately after MP4 export</string>
+    <string name="audio_source_internal_mic">Internal + Mic</string>
+    <string name="audio_source_internal">System Audio</string>
+    <string name="audio_source_mic">Microphone</string>
+    <string name="audio_source_muted">Muted</string>
+    <string name="quality_720p">720p HD</string>
+    <string name="quality_1080p">1080p FHD</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Screen Recording &amp; Rendering</string>
+    <string name="notif_channel_desc">Shows live recording timer and MP4 rendering progress</string>
+    <string name="notif_recording_title">FrameCast Recording (30 FPS)</string>
+    <string name="notif_rendering_title">Rendering MP4 Video…</string>
+    <string name="notif_action_stop">Stop &amp; Render</string>
+
+    <!-- Library -->
+    <string name="library_title">Saved Videos</string>
+    <string name="library_empty_title">No Recordings Yet</string>
+    <string name="library_empty_desc">Start a 30 FPS screen capture session. Your merged H.264 + AAC MP4 recordings will appear here ready to play or share.</string>
+    <string name="library_go_to_studio">Open Capture Studio</string>
+    <string name="action_play">Play</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_open_external">External Player</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_apply">Apply</string>
+    <string name="delete_dialog_title">Delete Recording?</string>
+    <string name="delete_dialog_body">This permanently removes the rendered MP4 file from FrameCast storage.</string>
+    <string name="exported_gallery_badge">Saved to Movies/FrameCast</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_record_button">Start 30 FPS screen recording</string>
+    <string name="cd_stop_button">Stop recording and render MP4 now</string>
+    <string name="cd_play_video">Play recorded video</string>
+    <string name="cd_share_video">Share recorded MP4 video</string>
+    <string name="cd_delete_video">Delete recorded video</string>
+    <string name="cd_empty_illustration">Cinema reels empty state illustration</string>
+    <string name="cd_audio_meter">Live audio input level meter</string>
+    <string name="cd_refresh_library">Refresh saved videos list</string>
+</resources>
